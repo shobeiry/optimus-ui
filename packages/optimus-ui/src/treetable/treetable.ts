@@ -3772,10 +3772,10 @@ export class TTEditableColumn extends BaseComponent {
     standalone: false,
     template: `
         @if (tt.editingCell === editableColumn.el.nativeElement) {
-            <ng-container *ngTemplateOutlet="inputTemplate"></ng-container>
+            <ng-container *ngTemplateOutlet="inputTemplate || _inputTemplate"></ng-container>
         }
         @if (!tt.editingCell || tt.editingCell !== editableColumn.el.nativeElement) {
-            <ng-container *ngTemplateOutlet="outputTemplate"></ng-container>
+            <ng-container *ngTemplateOutlet="outputTemplate || _outputTemplate"></ng-container>
         }
     `,
     encapsulation: ViewEncapsulation.None,
@@ -3791,6 +3791,10 @@ export class TreeTableCellEditor extends BaseComponent {
     }
 
     @ContentChildren(PrimeTemplate) templates: Nullable<QueryList<PrimeTemplate>>;
+
+    @ContentChild('input') _inputTemplate: Nullable<TemplateRef<any>>;
+
+    @ContentChild('output') _outputTemplate: Nullable<TemplateRef<any>>;
 
     inputTemplate: Nullable<TemplateRef<any>>;
 
@@ -3922,9 +3926,12 @@ export class TTRow extends BaseComponent {
 
     onArrowRightKey(event: KeyboardEvent) {
         const currentTarget = <HTMLElement>event.currentTarget;
-        const isHiddenIcon = (findSingle(currentTarget, 'button') as any).style.visibility === 'hidden';
+        const node = this.rowNode?.node;
+        // Mirror the toggler's visibility rule on the node itself: with frozen columns, the rows
+        // of the scrollable view usually render no toggler to look up.
+        const isExpandable = node?.leaf === false || isNotEmpty(node?.children);
 
-        if (!isHiddenIcon && !this.expanded && this.rowNode.node['children']) {
+        if (isExpandable && !this.expanded && node['children']) {
             this.expand(event);
 
             currentTarget.tabIndex = -1;
